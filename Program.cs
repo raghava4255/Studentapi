@@ -123,15 +123,15 @@ try
     // =======================
     // Middleware Pipeline
     // =======================
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseSwagger();
-        app.UseSwaggerUI();
-    }
+
+    // Enable Swagger in ALL environments
+    app.UseSwagger();
+    app.UseSwaggerUI();
 
     app.UseMiddleware<ExceptionMiddleware>();
 
-    app.UseHttpsRedirection();
+    // Disable HTTPS redirection while running on VPS without SSL
+    // app.UseHttpsRedirection();
 
     app.UseAuthentication();
 
