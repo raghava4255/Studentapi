@@ -49,7 +49,14 @@ try
     // =======================
     builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(
-            builder.Configuration.GetConnectionString("DefaultConnection")));
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            sqlOptions =>
+            {
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null);
+            }));
 
     // =======================
     // Dependency Injection
@@ -121,16 +128,29 @@ try
     var app = builder.Build();
 
     // =======================
+    // Apply Database Migrations
+    // =======================
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        Log.Information("Applying database migrations...");
+
+        db.Database.Migrate();
+
+        Log.Information("Database migrations applied successfully.");
+    }
+
+    // =======================
     // Middleware Pipeline
     // =======================
 
-    // Enable Swagger in ALL environments
     app.UseSwagger();
     app.UseSwaggerUI();
 
     app.UseMiddleware<ExceptionMiddleware>();
 
-    // Disable HTTPS redirection while running on VPS without SSL
+    // Uncomment when SSL is configured
     // app.UseHttpsRedirection();
 
     app.UseAuthentication();
